@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Markdown Copier</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='emerald' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2334d399' /%3E%3Cstop offset='100%25' stop-color='%23059669' /%3E%3C/linearGradient%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23171717' /%3E%3Cstop offset='100%25' stop-color='%230a0a0a' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='128' fill='url(%23bg)' /%3E%3Crect x='16' y='16' width='480' height='480' rx='112' fill='none' stroke='url(%23emerald)' stroke-width='8' opacity='0.3' /%3E%3Cg fill='none' stroke='url(%23emerald)' stroke-width='44' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M 88 352 V 160 L 168 256 L 248 160 V 352' /%3E%3Cpath d='M 376 160 V 352' /%3E%3Cpath d='M 328 304 L 376 352 L 424 304' /%3E%3C/g%3E%3C/svg%3E">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #0a0a0a;
+    color: #e5e5e5;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  .container {
+    text-align: center;
+    max-width: 520px;
+    padding: 2rem;
+  }
+
+  .logo {
+    width: 64px;
+    height: 64px;
+    margin-bottom: 1.5rem;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    background: linear-gradient(135deg, #34d399, #059669);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    color: #737373;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    margin-bottom: 2.5rem;
+  }
+
+  .bookmarklet-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.85rem 1.75rem;
+    background: linear-gradient(135deg, #059669, #047857);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: 12px;
+    text-decoration: none;
+    cursor: grab;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.2), 0 4px 24px rgba(5, 150, 105, 0.25);
+    user-select: none;
+  }
+
+  .bookmarklet-link:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.4), 0 8px 32px rgba(5, 150, 105, 0.35);
+  }
+
+  .bookmarklet-link:active {
+    cursor: grabbing;
+    transform: translateY(0);
+  }
+
+  .bookmarklet-link svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  .drag-hint {
+    margin-top: 1.5rem;
+    color: #525252;
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+
+  /* Instructions */
+  .how-to {
+    margin-top: 3.5rem;
+    text-align: left;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .how-to h2 {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #34d399;
+    margin-bottom: 1.25rem;
+  }
+
+  .steps {
+    list-style: none;
+    counter-reset: steps;
+  }
+
+  .steps li {
+    counter-increment: steps;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    margin-bottom: 1.25rem;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: #a3a3a3;
+  }
+
+  .steps li::before {
+    content: counter(steps);
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #34d399;
+  }
+
+  .steps li strong {
+    color: #e5e5e5;
+    font-weight: 600;
+  }
+
+  .steps kbd {
+    display: inline-block;
+    padding: 0.1rem 0.4rem;
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 0.75rem;
+    color: #a3a3a3;
+  }
+
+  .note {
+    margin-top: 1.5rem;
+    padding: 0.85rem 1rem;
+    background: rgba(52, 211, 153, 0.04);
+    border: 1px solid rgba(52, 211, 153, 0.12);
+    border-radius: 10px;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: #737373;
+    text-align: left;
+  }
+
+  .note strong {
+    color: #34d399;
+  }
+
+  /* Footer */
+  .footer {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #1a1a1a;
+    text-align: center;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .footer a {
+    color: #525252;
+    text-decoration: none;
+    font-size: 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: color 0.15s;
+  }
+
+  .footer a:hover {
+    color: #34d399;
+  }
+
+  .footer svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Toast notification */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(calc(100% + 2rem));
+    background: #171717;
+    border: 1px solid rgba(52, 211, 153, 0.3);
+    border-radius: 12px;
+    padding: 0.85rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s;
+    opacity: 0;
+    z-index: 9999;
+    pointer-events: none;
+  }
+
+  .toast.visible {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+
+  .toast .check {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #34d399, #059669);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .toast .check svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .toast .msg {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #e5e5e5;
+  }
+
+  .toast .msg small {
+    display: block;
+    color: #737373;
+    font-weight: 400;
+    font-size: 0.75rem;
+    margin-top: 1px;
+  }
+
+  .toast.error .check {
+    background: linear-gradient(135deg, #f87171, #dc2626);
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <svg class="logo" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="emerald" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#34d399" />
+        <stop offset="100%" stop-color="#059669" />
+      </linearGradient>
+      <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#171717" />
+        <stop offset="100%" stop-color="#0a0a0a" />
+      </linearGradient>
+    </defs>
+    <rect width="512" height="512" rx="128" fill="url(#bg)" />
+    <rect x="16" y="16" width="480" height="480" rx="112" fill="none" stroke="url(#emerald)" stroke-width="8" opacity="0.3" />
+    <g fill="none" stroke="url(#emerald)" stroke-width="44" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 88 352 V 160 L 168 256 L 248 160 V 352" />
+      <path d="M 376 160 V 352" />
+      <path d="M 328 304 L 376 352 L 424 304" />
+    </g>
+  </svg>
+
+  <h1>Copy Claude Markdown</h1>
+  <p class="subtitle">
+    Copies the markdown from a Claude artifact — with all link references preserved.
+  </p>
+
+  <a class="bookmarklet-link" href="BOOKMARKLET_PLACEHOLDER" onclick="event.preventDefault();alert('Drag this button to your bookmarks bar!')" title="Drag me to your bookmarks bar!">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+    Copy Claude MD
+  </a>
+
+  <p class="drag-hint">
+    &uarr; Drag this button to your bookmarks bar
+  </p>
+
+  <div class="how-to">
+    <h2>Setup</h2>
+    <ol class="steps">
+      <li>Show your bookmarks bar <kbd>Ctrl+Shift+B</kbd> / <kbd>Cmd+Shift+B</kbd></li>
+      <li><strong>Drag the green button</strong> above onto the bookmarks bar</li>
+      <li>Open any Claude chat with a markdown artifact</li>
+      <li>Click the bookmarklet &mdash; markdown is copied to your clipboard</li>
+    </ol>
+  </div>
+
+  <div class="note">
+    <strong>Why?</strong> Claude's built-in "Download markdown" strips link references from citations. This bookmarklet walks the rendered DOM and converts it back to proper markdown with all <strong>[label](url)</strong> links intact.
+  </div>
+
+  <div class="footer">
+    <a href="https://github.com/eek/claude-booklet" target="_blank" rel="noopener">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      View on GitHub
+    </a>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <div class="check">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+  </div>
+  <div class="msg">
+    Markdown copied!
+    <small>With all link references</small>
+  </div>
+</div>
+
+<script>
+// -- Bookmarklet source (readable) --
+// This gets minified and set as the href
+const bookmarkletSource = function() {
+  /* ---- helpers ---- */
+  function escMd(s) {
+    return s.replace(/([\\`*_{}[\]()#+\-.!|~>])/g, '\\$1');
+  }
+
+  function trimLines(s) {
+    return s.replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  /* ---- DOM -> Markdown walker ---- */
+  function toMd(node, ctx) {
+    ctx = ctx || {};
+    if (node.nodeType === 3) {
+      var t = node.textContent;
+      if (ctx.pre) return t;
+      // collapse whitespace but preserve single spaces
+      t = t.replace(/\s+/g, ' ');
+      return t;
+    }
+    if (node.nodeType !== 1) return '';
+
+    var tag = node.tagName.toLowerCase();
+    var kids = '';
+
+    // Skip SVG icons inside citation pills
+    if (tag === 'svg') return '';
+
+    // Process children
+    var childNodes = node.childNodes;
+    for (var i = 0; i < childNodes.length; i++) {
+      kids += toMd(childNodes[i], ctx);
+    }
+
+    switch(tag) {
+      case 'h1': return '\n\n# ' + kids.trim() + '\n\n';
+      case 'h2': return '\n\n## ' + kids.trim() + '\n\n';
+      case 'h3': return '\n\n### ' + kids.trim() + '\n\n';
+      case 'h4': return '\n\n#### ' + kids.trim() + '\n\n';
+      case 'h5': return '\n\n##### ' + kids.trim() + '\n\n';
+      case 'h6': return '\n\n###### ' + kids.trim() + '\n\n';
+
+      case 'strong':
+      case 'b':
+        return '**' + kids.trim() + '**';
+
+      case 'em':
+      case 'i':
+        return '*' + kids.trim() + '*';
+
+      case 'a':
+        var href = node.getAttribute('href');
+        if (!href) return kids;
+        // Get the visible label text (innermost text content)
+        var label = node.textContent.replace(/\s+/g, ' ').trim();
+        if (!label) return '';
+        return '[' + label + '](' + href + ')';
+
+      case 'code':
+        if (ctx.pre) return kids;
+        return '`' + kids + '`';
+
+      case 'pre':
+        var codeEl = node.querySelector('code');
+        var lang = '';
+        if (codeEl) {
+          var cls = codeEl.className || '';
+          var m = cls.match(/language-(\S+)/);
+          if (m) lang = m[1];
+        }
+        var codeText = (codeEl || node).textContent;
+        return '\n\n```' + lang + '\n' + codeText + '\n```\n\n';
+
+      case 'br':
+        return '\n';
+
+      case 'hr':
+        return '\n\n---\n\n';
+
+      case 'p':
+        return '\n\n' + kids.trim() + '\n\n';
+
+      case 'blockquote':
+        var lines = kids.trim().split('\n');
+        return '\n\n' + lines.map(function(l) { return '> ' + l; }).join('\n') + '\n\n';
+
+      case 'ul':
+        return '\n\n' + kids + '\n';
+
+      case 'ol':
+        return '\n\n' + kids + '\n';
+
+      case 'li':
+        var parent = node.parentElement;
+        var prefix = '- ';
+        if (parent && parent.tagName.toLowerCase() === 'ol') {
+          var idx = Array.prototype.indexOf.call(parent.children, node) + 1;
+          prefix = idx + '. ';
+        }
+        return prefix + kids.trim() + '\n';
+
+      case 'table':
+        return '\n\n' + convertTable(node) + '\n\n';
+
+      case 'thead':
+      case 'tbody':
+      case 'tr':
+      case 'th':
+      case 'td':
+        // handled by convertTable
+        return kids;
+
+      case 'img':
+        var alt = node.getAttribute('alt') || '';
+        var src = node.getAttribute('src') || '';
+        return '![' + alt + '](' + src + ')';
+
+      // For citation pill spans, we just pass through to children
+      // so the <a> inside gets processed
+      case 'span':
+      case 'div':
+        return kids;
+
+      default:
+        return kids;
+    }
+  }
+
+  function convertTable(tableEl) {
+    var rows = tableEl.querySelectorAll('tr');
+    if (!rows.length) return '';
+    var result = [];
+    var isFirst = true;
+    for (var r = 0; r < rows.length; r++) {
+      var cells = rows[r].querySelectorAll('th, td');
+      var row = [];
+      for (var c = 0; c < cells.length; c++) {
+        var cellMd = '';
+        var childNodes = cells[c].childNodes;
+        for (var i = 0; i < childNodes.length; i++) {
+          cellMd += toMd(childNodes[i], {});
+        }
+        row.push(cellMd.replace(/\n/g, ' ').trim());
+      }
+      result.push('| ' + row.join(' | ') + ' |');
+      if (isFirst) {
+        result.push('| ' + row.map(function() { return '---'; }).join(' | ') + ' |');
+        isFirst = false;
+      }
+    }
+    return result.join('\n');
+  }
+
+  /* ---- Find the artifact ---- */
+  // Try multiple selectors for the markdown artifact
+  var artifact = document.querySelector('#markdown-artifact .standard-markdown')
+    || document.querySelector('[class*="standard-markdown"]')
+    || document.querySelector('#markdown-artifact');
+
+  if (!artifact) {
+    showNotification(false, 'No markdown artifact found', 'Open a Claude conversation with a markdown artifact first');
+    return;
+  }
+
+  var md = toMd(artifact);
+  md = trimLines(md);
+
+  /* ---- Copy to clipboard ---- */
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(md).then(function() {
+      showNotification(true, 'Markdown copied!', md.length.toLocaleString() + ' characters with all links');
+    }).catch(function() {
+      fallbackCopy(md);
+    });
+  } else {
+    fallbackCopy(md);
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showNotification(true, 'Markdown copied!', text.length.toLocaleString() + ' characters with all links');
+    } catch(e) {
+      showNotification(false, 'Copy failed', 'Try again or check permissions');
+    }
+    document.body.removeChild(ta);
+  }
+
+  function showNotification(success, title, subtitle) {
+    // Remove any existing toast
+    var old = document.getElementById('__claude_md_toast');
+    if (old) old.remove();
+
+    var toast = document.createElement('div');
+    toast.id = '__claude_md_toast';
+    toast.style.cssText = 'position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(calc(100% + 2rem));z-index:99999;display:flex;align-items:center;gap:0.6rem;padding:0.85rem 1.25rem;border-radius:12px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;transition:transform .4s cubic-bezier(.16,1,.3,1),opacity .4s;opacity:0;pointer-events:none;';
+    toast.style.background = '#171717';
+    toast.style.border = success ? '1px solid rgba(52,211,153,0.3)' : '1px solid rgba(248,113,113,0.3)';
+    toast.style.boxShadow = '0 8px 32px rgba(0,0,0,0.5)';
+
+    var color = success ? 'linear-gradient(135deg,#34d399,#059669)' : 'linear-gradient(135deg,#f87171,#dc2626)';
+    var icon = success
+      ? '<polyline points="20 6 9 17 4 12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
+      : '<line x1="18" y1="6" x2="6" y2="18" stroke="#fff" stroke-width="3" stroke-linecap="round"/><line x1="6" y1="6" x2="18" y2="18" stroke="#fff" stroke-width="3" stroke-linecap="round"/>';
+
+    toast.innerHTML = '<div style="width:22px;height:22px;border-radius:50%;background:' + color + ';display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="13" height="13" viewBox="0 0 24 24">' + icon + '</svg></div><div><div style="font-size:0.875rem;font-weight:500;color:#e5e5e5">' + title + '</div><div style="font-size:0.75rem;color:#737373;margin-top:1px">' + subtitle + '</div></div>';
+
+    document.body.appendChild(toast);
+    requestAnimationFrame(function() {
+      requestAnimationFrame(function() {
+        toast.style.transform = 'translateX(-50%) translateY(0)';
+        toast.style.opacity = '1';
+      });
+    });
+    setTimeout(function() {
+      toast.style.transform = 'translateX(-50%) translateY(calc(100% + 2rem))';
+      toast.style.opacity = '0';
+      setTimeout(function() { toast.remove(); }, 500);
+    }, 3000);
+  }
+};
+
+// Minify and encode the bookmarklet
+const bookmarkletCode = 'javascript:void(' + encodeURIComponent('(' + bookmarkletSource.toString() + ')()') + ')';
+
+// Set it on the link
+document.querySelector('.bookmarklet-link').href = bookmarkletCode;
+</script>
+
+</body>
+</html>
