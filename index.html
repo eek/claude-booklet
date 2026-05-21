@@ -283,7 +283,7 @@
 
   <h1>Copy Claude Markdown</h1>
   <p class="subtitle">
-    Copies the markdown from a Claude artifact — with all link references preserved.
+    Copies a Claude markdown artifact — or a full conversation — with all link references preserved.
   </p>
 
   <a class="bookmarklet-link" href="BOOKMARKLET_PLACEHOLDER" onclick="event.preventDefault();alert('Drag this button to your bookmarks bar!')" title="Drag me to your bookmarks bar!">
@@ -300,13 +300,13 @@
     <ol class="steps">
       <li>Show your bookmarks bar <kbd>Ctrl+Shift+B</kbd> / <kbd>Cmd+Shift+B</kbd></li>
       <li><strong>Drag the green button</strong> above onto the bookmarks bar</li>
-      <li>Open any Claude chat with a markdown artifact</li>
+      <li>Open a Claude markdown artifact <em>or</em> any conversation</li>
       <li>Click the bookmarklet &mdash; markdown is copied to your clipboard</li>
     </ol>
   </div>
 
   <div class="note">
-    <strong>Why?</strong> Claude's built-in "Download markdown" strips link references from citations. This bookmarklet walks the rendered DOM and converts it back to proper markdown with all <strong>[label](url)</strong> links intact.
+    <strong>Why?</strong> Claude's built-in "Download markdown" strips link references from citations, and there's no one-click way to export a full conversation. This bookmarklet walks the rendered DOM and converts it back to proper markdown &mdash; either the open artifact, or every <strong>User</strong> / <strong>Claude</strong> turn in the conversation, with all <strong>[label](url)</strong> links intact.
   </div>
 
   <div class="footer">
@@ -346,6 +346,9 @@ const bookmarkletSource = function() {
     if (node.nodeType === 3) {
       var t = node.textContent;
       if (ctx.pre) return t;
+      // Skip pure-whitespace text nodes (typically just indentation between
+      // block elements). Non-empty inline text keeps its surrounding space.
+      if (/^\s+$/.test(t)) return '';
       // collapse whitespace but preserve single spaces
       t = t.replace(/\s+/g, ' ');
       return t;
@@ -483,24 +486,86 @@ const bookmarkletSource = function() {
     return result.join('\n');
   }
 
-  /* ---- Find the artifact ---- */
-  // Try multiple selectors for the markdown artifact
-  var artifact = document.querySelector('#markdown-artifact .standard-markdown')
-    || document.querySelector('[class*="standard-markdown"]')
-    || document.querySelector('#markdown-artifact');
-
-  if (!artifact) {
-    showNotification(false, 'No markdown artifact found', 'Open a Claude conversation with a markdown artifact first');
-    return;
+  /* ---- Conversation extractors ---- */
+  function extractUserMessage(el) {
+    // User messages have <p class="whitespace-pre-wrap"> with whitespace preserved.
+    // Use textContent on each <p> and join with blank lines.
+    var ps = el.querySelectorAll('p');
+    if (!ps.length) return el.textContent.trim();
+    var lines = [];
+    for (var i = 0; i < ps.length; i++) {
+      var t = ps[i].textContent;
+      if (t) lines.push(t);
+    }
+    return lines.join('\n\n').trim();
   }
 
-  var md = toMd(artifact);
-  md = trimLines(md);
+  function extractClaudeMessage(el) {
+    // Run the full markdown walker on the rendered response.
+    // Prefer .standard-markdown which contains just the body (skips the
+    // collapsible "thinking summary" header).
+    var content = el.querySelector('.standard-markdown') || el;
+    return trimLines(toMd(content));
+  }
+
+  function extractConversation() {
+    var turns = document.querySelectorAll(
+      '[data-testid="user-message"], .font-claude-response'
+    );
+    if (!turns.length) return null;
+
+    var parts = [];
+    var titleEl = document.querySelector('[data-testid="chat-title-button"] .truncate');
+    if (titleEl && titleEl.textContent.trim()) {
+      parts.push('# ' + titleEl.textContent.trim());
+    }
+
+    for (var i = 0; i < turns.length; i++) {
+      var turn = turns[i];
+      if (turn.getAttribute('data-testid') === 'user-message') {
+        var userText = extractUserMessage(turn);
+        if (userText) parts.push('## User\n\n' + userText);
+      } else {
+        var claudeText = extractClaudeMessage(turn);
+        if (claudeText) parts.push('## Claude\n\n' + claudeText);
+      }
+    }
+    return parts.join('\n\n');
+  }
+
+  /* ---- Decide what to copy ---- */
+  // 1. If a markdown artifact panel is open, copy that (original behavior).
+  // 2. Otherwise, if conversation messages exist, copy the whole conversation.
+  // 3. Otherwise, error.
+  var artifactRoot = document.getElementById('markdown-artifact');
+  var md, successTitle, successSubtitle;
+
+  if (artifactRoot) {
+    var artifact = artifactRoot.querySelector('.standard-markdown') || artifactRoot;
+    md = trimLines(toMd(artifact));
+    successTitle = 'Markdown copied!';
+    successSubtitle = md.length.toLocaleString() + ' characters with all links';
+  } else {
+    md = extractConversation();
+    if (md) {
+      md = trimLines(md);
+      var userCount = document.querySelectorAll('[data-testid="user-message"]').length;
+      var claudeCount = document.querySelectorAll('.font-claude-response').length;
+      successTitle = 'Conversation copied!';
+      successSubtitle = userCount + ' user / ' + claudeCount + ' Claude turns, '
+        + md.length.toLocaleString() + ' chars';
+    }
+  }
+
+  if (!md) {
+    showNotification(false, 'Nothing to copy', 'Open a Claude artifact or conversation first');
+    return;
+  }
 
   /* ---- Copy to clipboard ---- */
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(md).then(function() {
-      showNotification(true, 'Markdown copied!', md.length.toLocaleString() + ' characters with all links');
+      showNotification(true, successTitle, successSubtitle);
     }).catch(function() {
       fallbackCopy(md);
     });
@@ -517,7 +582,7 @@ const bookmarkletSource = function() {
     ta.select();
     try {
       document.execCommand('copy');
-      showNotification(true, 'Markdown copied!', text.length.toLocaleString() + ' characters with all links');
+      showNotification(true, successTitle, successSubtitle);
     } catch(e) {
       showNotification(false, 'Copy failed', 'Try again or check permissions');
     }
