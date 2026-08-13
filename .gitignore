@@ -3,3 +3,7 @@
 test.html
 Paste February 27, 2026 - 1_06PM.txt
 conversation-fixture.html
+*.swp
+claude_web.html
+claude_code.html
+node_modules/

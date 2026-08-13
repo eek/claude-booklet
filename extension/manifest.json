@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Claude Conversation Exporter",
+  "version": "2.0.0",
+  "description": "Export a whole Claude conversation — claude.ai chat or Claude Code session — as one markdown file, with citations and artifacts intact.",
+  "permissions": ["activeTab", "downloads", "storage", "scripting"],
+  "host_permissions": ["https://claude.ai/*"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Export Claude conversation",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "commands": {
+    "export-markdown": {
+      "suggested_key": { "default": "Ctrl+Shift+E", "mac": "Command+Shift+E" },
+      "description": "Export the current Claude conversation as markdown"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "claude-booklet",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Export a whole Claude conversation (claude.ai chat or Claude Code session) as markdown",
+  "scripts": {
+    "test": "node tools/test.mjs",
+    "build": "node tools/build-bookmarklet.mjs",
+    "convert": "node tools/convert-cli.mjs"
+  },
+  "license": "MIT"
+}

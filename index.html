@@ -137,6 +137,11 @@
     color: #34d399;
   }
 
+  .steps .step-body {
+    flex: 1;
+    min-width: 0;
+  }
+
   .steps li strong {
     color: #e5e5e5;
     font-weight: 600;
@@ -283,10 +288,10 @@
 
   <h1>Copy Claude Markdown</h1>
   <p class="subtitle">
-    Copies a Claude markdown artifact — or a full conversation — with all link references preserved.
+    Copies an entire Claude conversation — claude.ai chat or Claude Code session — as markdown, with every citation link intact.
   </p>
 
-  <a class="bookmarklet-link" href="BOOKMARKLET_PLACEHOLDER" onclick="event.preventDefault();alert('Drag this button to your bookmarks bar!')" title="Drag me to your bookmarks bar!">
+  <a class="bookmarklet-link" href="javascript:void((async%20function()%7B%0A%2F**%0A%20*%20Converts%20Claude%20conversation%20JSON%20into%20markdown.%0A%20*%0A%20*%20Two%20input%20shapes%20are%20supported%3A%0A%20*%20%20%20-%20claude.ai%20chat%3A%20%2Fapi%2Forganizations%2F%7Borg%7D%2Fchat_conversations%2F%7Buuid%7D%0A%20*%20%20%20-%20Claude%20Code%3A%20%20%20%20%2Fv1%2Fsessions%2F%7Bid%7D%20%2B%20%2Fv1%2Fsessions%2F%7Bid%7D%2Fevents%0A%20*%0A%20*%20Both%20normalise%20to%20the%20same%20internal%20turn%20list%2C%20so%20the%20markdown%20writer%20is%20shared.%0A%20*%2F%0A%0Aconst%20DEFAULT_OPTIONS%20%3D%20%7B%0A%20%20includeThinking%3A%20true%2C%0A%20%20includeTools%3A%20true%2C%0A%20%20includeToolResults%3A%20true%2C%0A%20%20maxToolResultChars%3A%202000%2C%0A%20%20maxToolInputChars%3A%204000%2C%0A%20%20includeTimestamps%3A%20false%2C%0A%20%20citationStyle%3A%20'inline'%2C%20%2F%2F%20'inline'%20%7C%20'footnote'%20%7C%20'none'%0A%7D%3B%0A%0Aconst%20EXT_LANG%20%3D%20%7B%0A%20%20js%3A%20'javascript'%2C%20mjs%3A%20'javascript'%2C%20cjs%3A%20'javascript'%2C%20jsx%3A%20'jsx'%2C%0A%20%20ts%3A%20'typescript'%2C%20tsx%3A%20'tsx'%2C%20py%3A%20'python'%2C%20rb%3A%20'ruby'%2C%20go%3A%20'go'%2C%0A%20%20rs%3A%20'rust'%2C%20java%3A%20'java'%2C%20c%3A%20'c'%2C%20h%3A%20'c'%2C%20cpp%3A%20'cpp'%2C%20hpp%3A%20'cpp'%2C%0A%20%20cs%3A%20'csharp'%2C%20php%3A%20'php'%2C%20swift%3A%20'swift'%2C%20kt%3A%20'kotlin'%2C%20scala%3A%20'scala'%2C%0A%20%20sh%3A%20'bash'%2C%20bash%3A%20'bash'%2C%20zsh%3A%20'bash'%2C%20fish%3A%20'bash'%2C%20ps1%3A%20'powershell'%2C%0A%20%20sql%3A%20'sql'%2C%20html%3A%20'html'%2C%20htm%3A%20'html'%2C%20css%3A%20'css'%2C%20scss%3A%20'scss'%2C%0A%20%20json%3A%20'json'%2C%20yaml%3A%20'yaml'%2C%20yml%3A%20'yaml'%2C%20toml%3A%20'toml'%2C%20xml%3A%20'xml'%2C%0A%20%20md%3A%20'markdown'%2C%20markdown%3A%20'markdown'%2C%20csv%3A%20'csv'%2C%20tsv%3A%20'tsv'%2C%0A%20%20dockerfile%3A%20'dockerfile'%2C%20makefile%3A%20'makefile'%2C%20r%3A%20'r'%2C%20lua%3A%20'lua'%2C%0A%20%20vim%3A%20'vim'%2C%20diff%3A%20'diff'%2C%20patch%3A%20'diff'%2C%20ini%3A%20'ini'%2C%20env%3A%20'bash'%2C%0A%7D%3B%0A%0Afunction%20langForPath(path)%20%7B%0A%20%20if%20(!path)%20return%20''%3B%0A%20%20const%20base%20%3D%20String(path).split('%2F').pop().toLowerCase()%3B%0A%20%20if%20(base%20%3D%3D%3D%20'dockerfile')%20return%20'dockerfile'%3B%0A%20%20if%20(base%20%3D%3D%3D%20'makefile')%20return%20'makefile'%3B%0A%20%20const%20ext%20%3D%20base.includes('.')%20%3F%20base.split('.').pop()%20%3A%20''%3B%0A%20%20return%20EXT_LANG%5Bext%5D%20%7C%7C%20''%3B%0A%7D%0A%0A%2F**%0A%20*%20Wraps%20content%20in%20a%20fence%20long%20enough%20to%20survive%20backticks%20inside%20it%2C%0A%20*%20so%20embedded%20markdown%2Fcode%20blocks%20do%20not%20terminate%20the%20fence%20early.%0A%20*%2F%0Afunction%20fence(content%2C%20lang%20%3D%20'')%20%7B%0A%20%20const%20text%20%3D%20String(content%20%3F%3F%20'')%3B%0A%20%20let%20longest%20%3D%200%3B%0A%20%20for%20(const%20run%20of%20text.match(%2F%60%2B%2Fg)%20%7C%7C%20%5B%5D)%20longest%20%3D%20Math.max(longest%2C%20run.length)%3B%0A%20%20const%20ticks%20%3D%20'%60'.repeat(Math.max(3%2C%20longest%20%2B%201))%3B%0A%20%20return%20%60%24%7Bticks%7D%24%7Blang%7D%5Cn%24%7Btext%7D%5Cn%24%7Bticks%7D%60%3B%0A%7D%0A%0Afunction%20truncate(text%2C%20limit)%20%7B%0A%20%20const%20s%20%3D%20String(text%20%3F%3F%20'')%3B%0A%20%20if%20(!limit%20%7C%7C%20s.length%20%3C%3D%20limit)%20return%20s%3B%0A%20%20const%20omitted%20%3D%20s.length%20-%20limit%3B%0A%20%20return%20%60%24%7Bs.slice(0%2C%20limit)%7D%5Cn%E2%80%A6%20%5B%24%7Bomitted.toLocaleString()%7D%20more%20characters%20truncated%5D%60%3B%0A%7D%0A%0Afunction%20stringifyToolContent(content)%20%7B%0A%20%20if%20(content%20%3D%3D%20null)%20return%20''%3B%0A%20%20if%20(typeof%20content%20%3D%3D%3D%20'string')%20return%20content%3B%0A%20%20if%20(!Array.isArray(content))%20return%20JSON.stringify(content%2C%20null%2C%202)%3B%0A%0A%20%20const%20parts%20%3D%20%5B%5D%3B%0A%20%20for%20(const%20block%20of%20content)%20%7B%0A%20%20%20%20if%20(block%20%3D%3D%20null)%20continue%3B%0A%20%20%20%20if%20(typeof%20block%20%3D%3D%3D%20'string')%20%7B%20parts.push(block)%3B%20continue%3B%20%7D%0A%20%20%20%20switch%20(block.type)%20%7B%0A%20%20%20%20%20%20case%20'text'%3A%0A%20%20%20%20%20%20%20%20parts.push(block.text%20%3F%3F%20'')%3B%0A%20%20%20%20%20%20%20%20break%3B%0A%20%20%20%20%20%20case%20'knowledge'%3A%20%7B%0A%20%20%20%20%20%20%20%20%2F%2F%20A%20web_search%20hit.%0A%20%20%20%20%20%20%20%20const%20title%20%3D%20block.title%20%7C%7C%20block.url%20%7C%7C%20'result'%3B%0A%20%20%20%20%20%20%20%20parts.push(block.url%20%3F%20%60-%20%5B%24%7Btitle%7D%5D(%24%7Bblock.url%7D)%60%20%3A%20%60-%20%24%7Btitle%7D%60)%3B%0A%20%20%20%20%20%20%20%20break%3B%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20case%20'image'%3A%0A%20%20%20%20%20%20%20%20parts.push(%60_%5Bimage%24%7Bblock.file_uuid%20%3F%20%60%20%24%7Bblock.file_uuid%7D%60%20%3A%20''%7D%5D_%60)%3B%0A%20%20%20%20%20%20%20%20break%3B%0A%20%20%20%20%20%20case%20'local_resource'%3A%0A%20%20%20%20%20%20%20%20parts.push(%60-%20%5C%60%24%7Bblock.file_path%20%7C%7C%20block.name%20%7C%7C%20'file'%7D%5C%60%24%7Bblock.mime_type%20%3F%20%60%20(%24%7Bblock.mime_type%7D)%60%20%3A%20''%7D%60)%3B%0A%20%20%20%20%20%20%20%20break%3B%0A%20%20%20%20%20%20default%3A%0A%20%20%20%20%20%20%20%20parts.push(JSON.stringify(block%2C%20null%2C%202))%3B%0A%20%20%20%20%7D%0A%20%20%7D%0A%20%20return%20parts.join('%5Cn')%3B%0A%7D%0A%0A%2F**%0A%20*%20Splices%20citation%20links%20back%20into%20the%20body%20text.%0A%20*%0A%20*%20Claude's%20own%20markdown%20export%20drops%20these%2C%20which%20is%20the%20reason%20this%20tool%20exists.%0A%20*%20Citations%20carry%20%5Bstart_index%2C%20end_index)%20offsets%20into%20the%20block%20text%3B%20inserting%0A%20*%20from%20the%20end%20backwards%20keeps%20the%20earlier%20offsets%20valid.%0A%20*%2F%0Afunction%20applyCitations(text%2C%20citations%2C%20style)%20%7B%0A%20%20if%20(!citations%3F.length%20%7C%7C%20style%20%3D%3D%3D%20'none')%20return%20text%3B%0A%0A%20%20const%20byEnd%20%3D%20new%20Map()%3B%0A%20%20for%20(const%20c%20of%20citations)%20%7B%0A%20%20%20%20if%20(!c%3F.url)%20continue%3B%0A%20%20%20%20const%20end%20%3D%20Math.min(Math.max(Number(c.end_index)%20%7C%7C%200%2C%200)%2C%20text.length)%3B%0A%20%20%20%20if%20(!byEnd.has(end))%20byEnd.set(end%2C%20%5B%5D)%3B%0A%20%20%20%20byEnd.get(end).push(c)%3B%0A%20%20%7D%0A%20%20if%20(!byEnd.size)%20return%20text%3B%0A%0A%20%20let%20out%20%3D%20text%3B%0A%20%20const%20ends%20%3D%20%5B...byEnd.keys()%5D.sort((a%2C%20b)%20%3D%3E%20b%20-%20a)%3B%0A%20%20for%20(const%20end%20of%20ends)%20%7B%0A%20%20%20%20const%20seen%20%3D%20new%20Set()%3B%0A%20%20%20%20const%20links%20%3D%20%5B%5D%3B%0A%20%20%20%20for%20(const%20c%20of%20byEnd.get(end))%20%7B%0A%20%20%20%20%20%20if%20(seen.has(c.url))%20continue%3B%0A%20%20%20%20%20%20seen.add(c.url)%3B%0A%20%20%20%20%20%20const%20label%20%3D%20(c.title%20%7C%7C%20c.metadata%3F.site_name%20%7C%7C%20c.metadata%3F.site_domain%20%7C%7C%20c.url)%0A%20%20%20%20%20%20%20%20.replace(%2F%5Cs%2B%2Fg%2C%20'%20')%0A%20%20%20%20%20%20%20%20.replace(%2F%5B%5B%5C%5D%5D%2Fg%2C%20'')%0A%20%20%20%20%20%20%20%20.trim()%0A%20%20%20%20%20%20%20%20.slice(0%2C%2060)%3B%0A%20%20%20%20%20%20links.push(%60%5B%24%7Blabel%7D%5D(%24%7Bc.url%7D)%60)%3B%0A%20%20%20%20%7D%0A%20%20%20%20if%20(!links.length)%20continue%3B%0A%20%20%20%20out%20%3D%20%60%24%7Bout.slice(0%2C%20end)%7D%20(%24%7Blinks.join('%2C%20')%7D)%24%7Bout.slice(end)%7D%60%3B%0A%20%20%7D%0A%20%20return%20out%3B%0A%7D%0A%0Afunction%20formatThinking(text)%20%7B%0A%20%20const%20body%20%3D%20String(text%20%3F%3F%20'').trim()%3B%0A%20%20if%20(!body)%20return%20''%3B%0A%20%20return%20%5B%0A%20%20%20%20'%3Cdetails%3E'%2C%0A%20%20%20%20'%3Csummary%3E%F0%9F%92%AD%20Thinking%3C%2Fsummary%3E'%2C%0A%20%20%20%20''%2C%0A%20%20%20%20body.split('%5Cn').map((l)%20%3D%3E%20(l.trim()%20%3F%20%60%3E%20%24%7Bl%7D%60%20%3A%20'%3E')).join('%5Cn')%2C%0A%20%20%20%20''%2C%0A%20%20%20%20'%3C%2Fdetails%3E'%2C%0A%20%20%5D.join('%5Cn')%3B%0A%7D%0A%0Afunction%20formatToolUse(block%2C%20opts)%20%7B%0A%20%20const%20name%20%3D%20block.name%20%7C%7C%20'tool'%3B%0A%20%20const%20input%20%3D%20block.input%20%7C%7C%20%7B%7D%3B%0A%20%20const%20lines%20%3D%20%5B%60**%F0%9F%94%A7%20%24%7Bname%7D**%60%5D%3B%0A%20%20if%20(input.description)%20lines.push(%60_%24%7BString(input.description).trim()%7D_%60)%3B%0A%0A%20%20%2F%2F%20Tools%20whose%20payload%20is%20really%20a%20file%20or%20a%20command%20read%20far%20better%20as%20code%0A%20%20%2F%2F%20than%20as%20a%20JSON%20blob.%0A%20%20if%20(typeof%20input.file_text%20%3D%3D%3D%20'string')%20%7B%0A%20%20%20%20if%20(input.path)%20lines.push(%60%5C%60%24%7Binput.path%7D%5C%60%60)%3B%0A%20%20%20%20lines.push(fence(truncate(input.file_text%2C%20opts.maxToolInputChars)%2C%20langForPath(input.path)))%3B%0A%20%20%7D%20else%20if%20(typeof%20input.command%20%3D%3D%3D%20'string')%20%7B%0A%20%20%20%20lines.push(fence(truncate(input.command%2C%20opts.maxToolInputChars)%2C%20'bash'))%3B%0A%20%20%7D%20else%20if%20(typeof%20input.old_str%20%3D%3D%3D%20'string'%20%7C%7C%20typeof%20input.new_str%20%3D%3D%3D%20'string')%20%7B%0A%20%20%20%20if%20(input.path)%20lines.push(%60%5C%60%24%7Binput.path%7D%5C%60%60)%3B%0A%20%20%20%20const%20diff%20%3D%20%5B%0A%20%20%20%20%20%20...String(input.old_str%20%3F%3F%20'').split('%5Cn').map((l)%20%3D%3E%20%60-%20%24%7Bl%7D%60)%2C%0A%20%20%20%20%20%20...String(input.new_str%20%3F%3F%20'').split('%5Cn').map((l)%20%3D%3E%20%60%2B%20%24%7Bl%7D%60)%2C%0A%20%20%20%20%5D.join('%5Cn')%3B%0A%20%20%20%20lines.push(fence(truncate(diff%2C%20opts.maxToolInputChars)%2C%20'diff'))%3B%0A%20%20%7D%20else%20if%20(typeof%20input.query%20%3D%3D%3D%20'string')%20%7B%0A%20%20%20%20lines.push(fence(input.query%2C%20''))%3B%0A%20%20%7D%20else%20%7B%0A%20%20%20%20const%20rest%20%3D%20%7B%20...input%20%7D%3B%0A%20%20%20%20delete%20rest.description%3B%0A%20%20%20%20if%20(Object.keys(rest).length)%20%7B%0A%20%20%20%20%20%20lines.push(fence(truncate(JSON.stringify(rest%2C%20null%2C%202)%2C%20opts.maxToolInputChars)%2C%20'json'))%3B%0A%20%20%20%20%7D%0A%20%20%7D%0A%20%20return%20lines.join('%5Cn%5Cn')%3B%0A%7D%0A%0Afunction%20formatToolResult(block%2C%20opts)%20%7B%0A%20%20const%20body%20%3D%20stringifyToolContent(block.content).trim()%3B%0A%20%20if%20(!body)%20return%20''%3B%0A%20%20const%20label%20%3D%20block.is_error%20%3F%20'%E2%9A%A0%EF%B8%8F%20Result%20(error)'%20%3A%20'Result'%3B%0A%20%20%2F%2F%20Search%20results%20are%20already%20markdown%20links%3B%20keep%20them%20unfenced%20so%20they%20stay%20clickable.%0A%20%20const%20isLinkList%20%3D%20Array.isArray(block.content)%0A%20%20%20%20%26%26%20block.content.length%20%3E%200%0A%20%20%20%20%26%26%20block.content.every((b)%20%3D%3E%20b%3F.type%20%3D%3D%3D%20'knowledge'%20%7C%7C%20b%3F.type%20%3D%3D%3D%20'local_resource')%3B%0A%20%20const%20rendered%20%3D%20isLinkList%0A%20%20%20%20%3F%20truncate(body%2C%20opts.maxToolResultChars)%0A%20%20%20%20%3A%20fence(truncate(body%2C%20opts.maxToolResultChars))%3B%0A%20%20return%20%60%3Cdetails%3E%5Cn%3Csummary%3E%24%7Blabel%7D%3C%2Fsummary%3E%5Cn%5Cn%24%7Brendered%7D%5Cn%5Cn%3C%2Fdetails%3E%60%3B%0A%7D%0A%0A%2F**%20Renders%20one%20normalised%20turn's%20content%20blocks.%20*%2F%0Afunction%20renderBlocks(blocks%2C%20opts)%20%7B%0A%20%20const%20out%20%3D%20%5B%5D%3B%0A%20%20for%20(const%20block%20of%20blocks%20%7C%7C%20%5B%5D)%20%7B%0A%20%20%20%20if%20(!block)%20continue%3B%0A%20%20%20%20switch%20(block.type)%20%7B%0A%20%20%20%20%20%20case%20'text'%3A%20%7B%0A%20%20%20%20%20%20%20%20const%20text%20%3D%20applyCitations(String(block.text%20%3F%3F%20'')%2C%20block.citations%2C%20opts.citationStyle)%3B%0A%20%20%20%20%20%20%20%20if%20(text.trim())%20out.push(text.trim())%3B%0A%20%20%20%20%20%20%20%20break%3B%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20case%20'thinking'%3A%20%7B%0A%20%20%20%20%20%20%20%20if%20(!opts.includeThinking)%20break%3B%0A%20%20%20%20%20%20%20%20if%20(block.thinking_hidden%20%7C%7C%20block.hidden)%20break%3B%0A%20%20%20%20%20%20%20%20const%20t%20%3D%20formatThinking(block.thinking)%3B%0A%20%20%20%20%20%20%20%20if%20(t)%20out.push(t)%3B%0A%20%20%20%20%20%20%20%20break%3B%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20case%20'tool_use'%3A%20%7B%0A%20%20%20%20%20%20%20%20if%20(!opts.includeTools)%20break%3B%0A%20%20%20%20%20%20%20%20out.push(formatToolUse(block%2C%20opts))%3B%0A%20%20%20%20%20%20%20%20break%3B%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20case%20'tool_result'%3A%20%7B%0A%20%20%20%20%20%20%20%20if%20(!opts.includeTools%20%7C%7C%20!opts.includeToolResults)%20break%3B%0A%20%20%20%20%20%20%20%20const%20r%20%3D%20formatToolResult(block%2C%20opts)%3B%0A%20%20%20%20%20%20%20%20if%20(r)%20out.push(r)%3B%0A%20%20%20%20%20%20%20%20break%3B%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20case%20'image'%3A%0A%20%20%20%20%20%20%20%20out.push('_%5Bimage%5D_')%3B%0A%20%20%20%20%20%20%20%20break%3B%0A%20%20%20%20%20%20default%3A%0A%20%20%20%20%20%20%20%20break%3B%0A%20%20%20%20%7D%0A%20%20%7D%0A%20%20return%20out.join('%5Cn%5Cn')%3B%0A%7D%0A%0Afunction%20renderAttachments(message)%20%7B%0A%20%20const%20lines%20%3D%20%5B%5D%3B%0A%20%20for%20(const%20f%20of%20message.files%20%7C%7C%20%5B%5D)%20%7B%0A%20%20%20%20lines.push(%60-%20%F0%9F%93%8E%20%5C%60%24%7Bf.file_name%20%7C%7C%20f.path%20%7C%7C%20f.uuid%20%7C%7C%20'file'%7D%5C%60%60%0A%20%20%20%20%20%20%2B%20(f.size_bytes%20%3F%20%60%20(%24%7BNumber(f.size_bytes).toLocaleString()%7D%20bytes)%60%20%3A%20''))%3B%0A%20%20%7D%0A%20%20for%20(const%20a%20of%20message.attachments%20%7C%7C%20%5B%5D)%20%7B%0A%20%20%20%20lines.push(%60-%20%F0%9F%93%8E%20%5C%60%24%7Ba.file_name%20%7C%7C%20'attachment'%7D%5C%60%60%0A%20%20%20%20%20%20%2B%20(a.file_size%20%3F%20%60%20(%24%7BNumber(a.file_size).toLocaleString()%7D%20bytes)%60%20%3A%20''))%3B%0A%20%20%20%20if%20(a.extracted_content)%20%7B%0A%20%20%20%20%20%20lines.push(''%2C%20fence(truncate(a.extracted_content%2C%204000)%2C%20langForPath(a.file_name)))%3B%0A%20%20%20%20%7D%0A%20%20%7D%0A%20%20return%20lines.join('%5Cn')%3B%0A%7D%0A%0A%2F**%20claude.ai%20chat%20conversation%20JSON%20-%3E%20markdown%20*%2F%0Afunction%20conversationToMarkdown(conv%2C%20options%20%3D%20%7B%7D)%20%7B%0A%20%20const%20opts%20%3D%20%7B%20...DEFAULT_OPTIONS%2C%20...options%20%7D%3B%0A%20%20const%20parts%20%3D%20%5B%5D%3B%0A%0A%20%20const%20title%20%3D%20conv.name%3F.trim()%20%7C%7C%20'Claude%20conversation'%3B%0A%20%20parts.push(%60%23%20%24%7Btitle%7D%60)%3B%0A%0A%20%20const%20meta%20%3D%20%5B%5D%3B%0A%20%20if%20(conv.uuid)%20meta.push(%60**Conversation%3A**%20%5C%60%24%7Bconv.uuid%7D%5C%60%60)%3B%0A%20%20if%20(options.sourceUrl)%20meta.push(%60**URL%3A**%20%24%7Boptions.sourceUrl%7D%60)%3B%0A%20%20if%20(conv.model)%20meta.push(%60**Model%3A**%20%24%7Bconv.model%7D%60)%3B%0A%20%20if%20(conv.created_at)%20meta.push(%60**Created%3A**%20%24%7Bconv.created_at%7D%60)%3B%0A%20%20if%20(conv.updated_at)%20meta.push(%60**Updated%3A**%20%24%7Bconv.updated_at%7D%60)%3B%0A%20%20const%20messages%20%3D%20conv.chat_messages%20%7C%7C%20%5B%5D%3B%0A%20%20meta.push(%60**Messages%3A**%20%24%7Bmessages.length%7D%60)%3B%0A%20%20if%20(meta.length)%20parts.push(meta.join('%20%20%5Cn'))%3B%0A%0A%20%20if%20(conv.summary%3F.trim())%20%7B%0A%20%20%20%20parts.push(conv.summary.trim().split('%5Cn')%0A%20%20%20%20%20%20.map((l)%20%3D%3E%20(l.trim()%20%3F%20%60%3E%20%24%7Bl%7D%60%20%3A%20'%3E'))%0A%20%20%20%20%20%20.join('%5Cn'))%3B%0A%20%20%7D%0A%0A%20%20parts.push('---')%3B%0A%0A%20%20for%20(const%20message%20of%20messages)%20%7B%0A%20%20%20%20const%20isUser%20%3D%20message.sender%20%3D%3D%3D%20'human'%3B%0A%20%20%20%20const%20heading%20%3D%20isUser%20%3F%20'%23%23%20%F0%9F%91%A4%20User'%20%3A%20'%23%23%20%F0%9F%A4%96%20Claude'%3B%0A%20%20%20%20const%20stamp%20%3D%20opts.includeTimestamps%20%26%26%20message.created_at%20%3F%20%60%20_(%24%7Bmessage.created_at%7D)_%60%20%3A%20''%3B%0A%20%20%20%20parts.push(heading%20%2B%20stamp)%3B%0A%0A%20%20%20%20let%20body%20%3D%20renderBlocks(message.content%2C%20opts)%3B%0A%20%20%20%20%2F%2F%20Older%20messages%20may%20carry%20only%20the%20flat%20%60text%60%20field.%0A%20%20%20%20if%20(!body.trim()%20%26%26%20message.text%3F.trim())%20body%20%3D%20message.text.trim()%3B%0A%20%20%20%20if%20(body.trim())%20parts.push(body)%3B%0A%0A%20%20%20%20const%20attach%20%3D%20renderAttachments(message)%3B%0A%20%20%20%20if%20(attach)%20parts.push(attach)%3B%0A%20%20%7D%0A%0A%20%20return%20%60%24%7Bparts.join('%5Cn%5Cn')%7D%5Cn%60%3B%0A%7D%0A%0A%2F**%0A%20*%20Claude%20Code%20session%20-%3E%20markdown.%0A%20*%0A%20*%20The%20events%20feed%20is%20a%20flat%20stream%2C%20so%20consecutive%20blocks%20from%20the%20same%20speaker%0A%20*%20are%20merged%20into%20one%20turn%20to%20match%20the%20chat%20rendering.%0A%20*%2F%0Afunction%20sessionToMarkdown(session%2C%20events%2C%20options%20%3D%20%7B%7D)%20%7B%0A%20%20const%20opts%20%3D%20%7B%20...DEFAULT_OPTIONS%2C%20...options%20%7D%3B%0A%20%20const%20turns%20%3D%20%5B%5D%3B%0A%0A%20%20for%20(const%20event%20of%20normaliseEvents(events))%20%7B%0A%20%20%20%20const%20role%20%3D%20event.role%3B%0A%20%20%20%20if%20(!role)%20continue%3B%0A%20%20%20%20const%20last%20%3D%20turns%5Bturns.length%20-%201%5D%3B%0A%20%20%20%20if%20(last%20%26%26%20last.role%20%3D%3D%3D%20role)%20last.content.push(...event.content)%3B%0A%20%20%20%20else%20turns.push(%7B%20role%2C%20content%3A%20%5B...event.content%5D%20%7D)%3B%0A%20%20%7D%0A%0A%20%20const%20parts%20%3D%20%5B%5D%3B%0A%20%20const%20title%20%3D%20session%3F.name%20%7C%7C%20session%3F.title%20%7C%7C%20session%3F.summary%20%7C%7C%20'Claude%20Code%20session'%3B%0A%20%20parts.push(%60%23%20%24%7Btitle%7D%60)%3B%0A%0A%20%20const%20meta%20%3D%20%5B%5D%3B%0A%20%20const%20sid%20%3D%20session%3F.id%20%7C%7C%20session%3F.uuid%20%7C%7C%20session%3F.session_id%3B%0A%20%20if%20(sid)%20meta.push(%60**Session%3A**%20%5C%60%24%7Bsid%7D%5C%60%60)%3B%0A%20%20if%20(options.sourceUrl)%20meta.push(%60**URL%3A**%20%24%7Boptions.sourceUrl%7D%60)%3B%0A%20%20if%20(session%3F.model)%20meta.push(%60**Model%3A**%20%24%7Bsession.model%7D%60)%3B%0A%20%20const%20repo%20%3D%20session%3F.repository%20%7C%7C%20session%3F.repo%20%7C%7C%20session%3F.git_repo%3B%0A%20%20if%20(repo)%20meta.push(%60**Repo%3A**%20%24%7Btypeof%20repo%20%3D%3D%3D%20'string'%20%3F%20repo%20%3A%20(repo.full_name%20%7C%7C%20repo.name%20%7C%7C%20'')%7D%60)%3B%0A%20%20if%20(session%3F.created_at)%20meta.push(%60**Created%3A**%20%24%7Bsession.created_at%7D%60)%3B%0A%20%20meta.push(%60**Turns%3A**%20%24%7Bturns.length%7D%60)%3B%0A%20%20parts.push(meta.join('%20%20%5Cn'))%3B%0A%20%20parts.push('---')%3B%0A%0A%20%20for%20(const%20turn%20of%20turns)%20%7B%0A%20%20%20%20parts.push(turn.role%20%3D%3D%3D%20'user'%20%3F%20'%23%23%20%F0%9F%91%A4%20User'%20%3A%20'%23%23%20%F0%9F%A4%96%20Claude')%3B%0A%20%20%20%20const%20body%20%3D%20renderBlocks(turn.content%2C%20opts)%3B%0A%20%20%20%20if%20(body.trim())%20parts.push(body)%3B%0A%20%20%7D%0A%0A%20%20return%20%60%24%7Bparts.join('%5Cn%5Cn')%7D%5Cn%60%3B%0A%7D%0A%0A%2F**%0A%20*%20Normalises%20the%20Claude%20Code%20event%20feed%20into%20%7Brole%2C%20content%5B%5D%7D%20records.%0A%20*%20The%20feed%20nests%20Anthropic-style%20messages%20under%20a%20few%20different%20keys%20depending%0A%20*%20on%20event%20type%2C%20so%20probe%20the%20known%20shapes%20rather%20than%20assuming%20one.%0A%20*%2F%0Afunction%20normaliseEvents(events)%20%7B%0A%20%20const%20list%20%3D%20Array.isArray(events)%0A%20%20%20%20%3F%20events%0A%20%20%20%20%3A%20(events%3F.events%20%7C%7C%20events%3F.data%20%7C%7C%20events%3F.items%20%7C%7C%20%5B%5D)%3B%0A%20%20const%20out%20%3D%20%5B%5D%3B%0A%0A%20%20for%20(const%20event%20of%20list)%20%7B%0A%20%20%20%20if%20(!event%20%7C%7C%20typeof%20event%20!%3D%3D%20'object')%20continue%3B%0A%20%20%20%20const%20message%20%3D%20event.payload%3F.message%20%7C%7C%20event.message%20%7C%7C%20event.data%3F.message%3B%0A%20%20%20%20if%20(!message%20%7C%7C%20typeof%20message%20!%3D%3D%20'object')%20continue%3B%0A%0A%20%20%20%20const%20role%20%3D%20message.role%3B%0A%20%20%20%20if%20(role%20!%3D%3D%20'user'%20%26%26%20role%20!%3D%3D%20'assistant')%20continue%3B%0A%0A%20%20%20%20let%20content%20%3D%20message.content%3B%0A%20%20%20%20if%20(typeof%20content%20%3D%3D%3D%20'string')%20content%20%3D%20%5B%7B%20type%3A%20'text'%2C%20text%3A%20content%20%7D%5D%3B%0A%20%20%20%20if%20(!Array.isArray(content)%20%7C%7C%20!content.length)%20continue%3B%0A%0A%20%20%20%20const%20blocks%20%3D%20content.map((b)%20%3D%3E%20%7B%0A%20%20%20%20%20%20if%20(typeof%20b%20%3D%3D%3D%20'string')%20return%20%7B%20type%3A%20'text'%2C%20text%3A%20b%20%7D%3B%0A%20%20%20%20%20%20if%20(b%3F.type%20%3D%3D%3D%20'thinking'%20%26%26%20typeof%20b.thinking%20!%3D%3D%20'string')%20%7B%0A%20%20%20%20%20%20%20%20return%20%7B%20...b%2C%20thinking%3A%20b.text%20%3F%3F%20''%20%7D%3B%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20return%20b%3B%0A%20%20%20%20%7D)%3B%0A%0A%20%20%20%20%2F%2F%20The%20transcript%20sends%20tool%20results%20back%20as%20%22user%22%20events.%20Those%20are%20the%0A%20%20%20%20%2F%2F%20assistant's%20tool%20output%2C%20not%20something%20the%20person%20typed%2C%20so%20they%20belong%0A%20%20%20%20%2F%2F%20to%20the%20assistant%20turn.%0A%20%20%20%20const%20onlyToolResults%20%3D%20blocks.every((b)%20%3D%3E%20b%3F.type%20%3D%3D%3D%20'tool_result')%3B%0A%20%20%20%20out.push(%7B%20role%3A%20role%20%3D%3D%3D%20'user'%20%26%26%20onlyToolResults%20%3F%20'assistant'%20%3A%20role%2C%20content%3A%20blocks%20%7D)%3B%0A%20%20%7D%0A%20%20return%20out%3B%0A%7D%0A%0Afunction%20slugify(text%2C%20fallback%20%3D%20'claude-conversation')%20%7B%0A%20%20const%20slug%20%3D%20String(text%20%7C%7C%20'')%0A%20%20%20%20.toLowerCase()%0A%20%20%20%20.normalize('NFKD')%0A%20%20%20%20.replace(%2F%5B%5Cu0300-%5Cu036f%5D%2Fg%2C%20'')%0A%20%20%20%20.replace(%2F%5B%5Ea-z0-9%5D%2B%2Fg%2C%20'-')%0A%20%20%20%20.replace(%2F%5E-%2B%7C-%2B%24%2Fg%2C%20'')%0A%20%20%20%20.slice(0%2C%2060)%3B%0A%20%20return%20slug%20%7C%7C%20fallback%3B%0A%7D%0A%0A%2F**%0A%20*%20Thin%20client%20for%20the%20two%20Claude%20web%20APIs%20that%20hold%20a%20full%20transcript.%0A%20*%0A%20*%20Both%20live%20on%20claude.ai%20and%20authenticate%20with%20the%20browser's%20existing%20session%0A%20*%20cookie%2C%20so%20the%20extension%20only%20needs%20host%20access%20%E2%80%94%20no%20tokens%2C%20no%20login.%0A%20*%0A%20*%20Going%20through%20the%20API%20rather%20than%20the%20page%20is%20the%20whole%20point%3A%20the%20transcript%0A%20*%20is%20virtualised%2C%20so%20at%20any%20moment%20the%20DOM%20holds%20only%20the%20handful%20of%20turns%0A%20*%20currently%20on%20screen.%0A%20*%2F%0A%0Aconst%20ORIGIN%20%3D%20'https%3A%2F%2Fclaude.ai'%3B%0Aconst%20CODE_HEADERS%20%3D%20%7B%20accept%3A%20'application%2Fjson'%2C%20'anthropic-version'%3A%20'2023-06-01'%20%7D%3B%0Aconst%20EVENT_PAGE_LIMIT%20%3D%20200%3B%0Aconst%20MAX_EVENT_PAGES%20%3D%20200%3B%0A%0A%2F**%20Works%20out%20what%20the%20active%20tab%20is%20showing.%20*%2F%0Afunction%20parseTarget(url)%20%7B%0A%20%20let%20parsed%3B%0A%20%20try%20%7B%0A%20%20%20%20parsed%20%3D%20new%20URL(url)%3B%0A%20%20%7D%20catch%20%7B%0A%20%20%20%20return%20null%3B%0A%20%20%7D%0A%20%20if%20(parsed.hostname%20!%3D%3D%20'claude.ai')%20return%20null%3B%0A%0A%20%20const%20chat%20%3D%20parsed.pathname.match(%2F%5E%5C%2Fchat%5C%2F(%5B0-9a-f-%5D%7B36%7D)%2Fi)%3B%0A%20%20if%20(chat)%20return%20%7B%20kind%3A%20'chat'%2C%20id%3A%20chat%5B1%5D%2C%20url%3A%20%60%24%7BORIGIN%7D%24%7Bparsed.pathname%7D%60%20%7D%3B%0A%0A%20%20const%20code%20%3D%20parsed.pathname.match(%2F%5E%5C%2Fcode%5C%2F(session_%5BA-Za-z0-9_-%5D%2B)%2F)%3B%0A%20%20if%20(code)%20return%20%7B%20kind%3A%20'code'%2C%20id%3A%20code%5B1%5D%2C%20url%3A%20%60%24%7BORIGIN%7D%24%7Bparsed.pathname%7D%60%20%7D%3B%0A%0A%20%20return%20null%3B%0A%7D%0A%0Aasync%20function%20getJson(path%2C%20headers%20%3D%20%7B%20accept%3A%20'application%2Fjson'%20%7D)%20%7B%0A%20%20const%20response%20%3D%20await%20fetch(ORIGIN%20%2B%20path%2C%20%7B%20credentials%3A%20'include'%2C%20headers%20%7D)%3B%0A%20%20if%20(!response.ok)%20%7B%0A%20%20%20%20const%20detail%20%3D%20await%20response.text().catch(()%20%3D%3E%20'')%3B%0A%20%20%20%20throw%20new%20Error(%60%24%7Bresponse.status%7D%20%24%7Bresponse.statusText%7D%20for%20%24%7Bpath%7D%24%7Bdetail%20%3F%20%60%20%E2%80%94%20%24%7Bdetail.slice(0%2C%20200)%7D%60%20%3A%20''%7D%60)%3B%0A%20%20%7D%0A%20%20return%20response.json()%3B%0A%7D%0A%0Aasync%20function%20getOrganizationId()%20%7B%0A%20%20const%20orgs%20%3D%20await%20getJson('%2Fapi%2Forganizations')%3B%0A%20%20if%20(!Array.isArray(orgs)%20%7C%7C%20!orgs.length)%20throw%20new%20Error('No%20organizations%20found%20%E2%80%94%20are%20you%20signed%20in%20to%20claude.ai%3F')%3B%0A%20%20%2F%2F%20Prefer%20an%20org%20that%20can%20actually%20hold%20chats%3B%20fall%20back%20to%20the%20first.%0A%20%20const%20chatOrg%20%3D%20orgs.find((o)%20%3D%3E%20(o.capabilities%20%7C%7C%20%5B%5D).includes('chat'))%3B%0A%20%20return%20(chatOrg%20%7C%7C%20orgs%5B0%5D).uuid%3B%0A%7D%0A%0Aasync%20function%20fetchConversation(conversationId%2C%20orgId)%20%7B%0A%20%20const%20org%20%3D%20orgId%20%7C%7C%20(await%20getOrganizationId())%3B%0A%20%20const%20query%20%3D%20'tree%3DTrue%26rendering_mode%3Dmessages%26render_all_tools%3Dtrue'%3B%0A%20%20return%20getJson(%60%2Fapi%2Forganizations%2F%24%7Borg%7D%2Fchat_conversations%2F%24%7BconversationId%7D%3F%24%7Bquery%7D%60)%3B%0A%7D%0A%0Aasync%20function%20fetchCodeSession(sessionId)%20%7B%0A%20%20try%20%7B%0A%20%20%20%20return%20await%20getJson(%60%2Fv1%2Fcode%2Fsessions%2F%24%7BsessionId%7D%60%2C%20CODE_HEADERS)%3B%0A%20%20%7D%20catch%20%7B%0A%20%20%20%20return%20%7B%20id%3A%20sessionId%20%7D%3B%0A%20%20%7D%0A%7D%0A%0A%2F**%0A%20*%20Pulls%20every%20event%20for%20a%20Claude%20Code%20session.%0A%20*%20The%20feed%20is%20paginated%20newest-first%2C%20so%20pages%20are%20collected%20and%20then%20reversed.%0A%20*%2F%0Aasync%20function%20fetchCodeEvents(sessionId%2C%20onProgress)%20%7B%0A%20%20const%20events%20%3D%20%5B%5D%3B%0A%20%20let%20cursor%20%3D%20null%3B%0A%20%20let%20page%20%3D%200%3B%0A%0A%20%20do%20%7B%0A%20%20%20%20const%20query%20%3D%20new%20URLSearchParams(%7B%20limit%3A%20String(EVENT_PAGE_LIMIT)%20%7D)%3B%0A%20%20%20%20if%20(cursor)%20query.set('cursor'%2C%20cursor)%3B%0A%20%20%20%20const%20body%20%3D%20await%20getJson(%60%2Fv1%2Fcode%2Fsessions%2F%24%7BsessionId%7D%2Fevents%3F%24%7Bquery%7D%60%2C%20CODE_HEADERS)%3B%0A%20%20%20%20const%20batch%20%3D%20body.data%20%7C%7C%20body.events%20%7C%7C%20%5B%5D%3B%0A%20%20%20%20events.push(...batch)%3B%0A%20%20%20%20cursor%20%3D%20body.next_cursor%20%7C%7C%20null%3B%0A%20%20%20%20page%20%2B%3D%201%3B%0A%20%20%20%20onProgress%3F.(events.length)%3B%0A%20%20%7D%20while%20(cursor%20%26%26%20page%20%3C%20MAX_EVENT_PAGES)%3B%0A%0A%20%20events.reverse()%3B%0A%20%20return%20events%3B%0A%7D%0A%0A%2F**%20Fetches%20whatever%20the%20target%20is%20and%20returns%20raw%20payloads%20plus%20a%20display%20name.%20*%2F%0Aasync%20function%20fetchTarget(target%2C%20onProgress)%20%7B%0A%20%20if%20(target.kind%20%3D%3D%3D%20'chat')%20%7B%0A%20%20%20%20onProgress%3F.('Fetching%20conversation%E2%80%A6')%3B%0A%20%20%20%20const%20conversation%20%3D%20await%20fetchConversation(target.id)%3B%0A%20%20%20%20return%20%7B%20kind%3A%20'chat'%2C%20conversation%2C%20name%3A%20conversation.name%20%7D%3B%0A%20%20%7D%0A%0A%20%20onProgress%3F.('Fetching%20session%E2%80%A6')%3B%0A%20%20const%20session%20%3D%20await%20fetchCodeSession(target.id)%3B%0A%20%20const%20events%20%3D%20await%20fetchCodeEvents(target.id%2C%20(n)%20%3D%3E%20onProgress%3F.(%60Fetched%20%24%7Bn%7D%20events%E2%80%A6%60))%3B%0A%20%20return%20%7B%20kind%3A%20'code'%2C%20session%2C%20events%2C%20name%3A%20session.name%20%7C%7C%20session.title%20%7C%7C%20target.id%20%7D%3B%0A%7D%0A%0A%2F*%20Bookmarklet%20entry%20point.%20Appended%20after%20convert.js%20and%20api.js%20by%20build-bookmarklet.mjs.%20*%2F%0A%0Afunction%20el(tag%2C%20css%2C%20text)%20%7B%0A%20%20const%20node%20%3D%20document.createElement(tag)%3B%0A%20%20if%20(css)%20node.style.cssText%20%3D%20css%3B%0A%20%20if%20(text%20!%3D%20null)%20node.textContent%20%3D%20text%3B%0A%20%20return%20node%3B%0A%7D%0A%0Aconst%20FONT%20%3D%20'-apple-system%2CBlinkMacSystemFont%2C%22Segoe%20UI%22%2CRoboto%2Csans-serif'%3B%0A%0Afunction%20showToast(success%2C%20title%2C%20subtitle)%20%7B%0A%20%20document.getElementById('__claude_md_toast')%3F.remove()%3B%0A%0A%20%20const%20toast%20%3D%20el('div'%2C%20'position%3Afixed%3Bbottom%3A2rem%3Bleft%3A50%25%3Btransform%3AtranslateX(-50%25)%20translateY(calc(100%25%20%2B%202rem))%3B'%0A%20%20%20%20%2B%20'z-index%3A2147483647%3Bdisplay%3Aflex%3Balign-items%3Acenter%3Bgap%3A.6rem%3Bpadding%3A.85rem%201.25rem%3Bborder-radius%3A12px%3B'%0A%20%20%20%20%2B%20%60font-family%3A%24%7BFONT%7D%3Bbackground%3A%23171717%3Bbox-shadow%3A0%208px%2032px%20rgba(0%2C0%2C0%2C.5)%3B%60%0A%20%20%20%20%2B%20'transition%3Atransform%20.4s%20cubic-bezier(.16%2C1%2C.3%2C1)%2Copacity%20.4s%3Bopacity%3A0%3Bpointer-events%3Anone%3B'%0A%20%20%20%20%2B%20%60border%3A1px%20solid%20%24%7Bsuccess%20%3F%20'rgba(52%2C211%2C153%2C.3)'%20%3A%20'rgba(248%2C113%2C113%2C.3)'%7D%3B%60)%3B%0A%20%20toast.id%20%3D%20'__claude_md_toast'%3B%0A%0A%20%20const%20colour%20%3D%20success%20%3F%20'linear-gradient(135deg%2C%2334d399%2C%23059669)'%20%3A%20'linear-gradient(135deg%2C%23f87171%2C%23dc2626)'%3B%0A%20%20const%20badge%20%3D%20el('div'%2C%20%60width%3A22px%3Bheight%3A22px%3Bborder-radius%3A50%25%3Bbackground%3A%24%7Bcolour%7D%3Bflex-shrink%3A0%60)%3B%0A%0A%20%20const%20text%20%3D%20el('div')%3B%0A%20%20text.append(%0A%20%20%20%20el('div'%2C%20'font-size%3A.875rem%3Bfont-weight%3A500%3Bcolor%3A%23e5e5e5'%2C%20title)%2C%0A%20%20%20%20el('div'%2C%20'font-size%3A.75rem%3Bcolor%3A%23737373%3Bmargin-top%3A1px'%2C%20subtitle)%2C%0A%20%20)%3B%0A%20%20toast.append(badge%2C%20text)%3B%0A%20%20document.body.appendChild(toast)%3B%0A%0A%20%20requestAnimationFrame(()%20%3D%3E%20requestAnimationFrame(()%20%3D%3E%20%7B%0A%20%20%20%20toast.style.transform%20%3D%20'translateX(-50%25)%20translateY(0)'%3B%0A%20%20%20%20toast.style.opacity%20%3D%20'1'%3B%0A%20%20%7D))%3B%0A%20%20return%20toast%3B%0A%7D%0A%0Afunction%20dismiss(toast%2C%20delay%20%3D%203200)%20%7B%0A%20%20setTimeout(()%20%3D%3E%20%7B%0A%20%20%20%20toast.style.transform%20%3D%20'translateX(-50%25)%20translateY(calc(100%25%20%2B%202rem))'%3B%0A%20%20%20%20toast.style.opacity%20%3D%20'0'%3B%0A%20%20%20%20setTimeout(()%20%3D%3E%20toast.remove()%2C%20500)%3B%0A%20%20%7D%2C%20delay)%3B%0A%7D%0A%0A%2F**%0A%20*%20Last-resort%20UI%20when%20the%20browser%20refuses%20a%20scripted%20clipboard%20write.%0A%20*%0A%20*%20Fetching%20a%20long%20conversation%20takes%20seconds%2C%20and%20the%20click's%20user%20activation%0A%20*%20can%20expire%20in%20that%20time%20%E2%80%94%20so%20this%20panel%20gives%20the%20person%20a%20fresh%20click%20to%0A%20*%20copy%20or%20save%20with.%0A%20*%2F%0Afunction%20showPanel(markdown%2C%20filename%2C%20summary)%20%7B%0A%20%20document.getElementById('__claude_md_panel')%3F.remove()%3B%0A%0A%20%20const%20overlay%20%3D%20el('div'%2C%20'position%3Afixed%3Binset%3A0%3Bz-index%3A2147483647%3Bbackground%3Argba(0%2C0%2C0%2C.6)%3B'%0A%20%20%20%20%2B%20%60display%3Aflex%3Balign-items%3Acenter%3Bjustify-content%3Acenter%3Bfont-family%3A%24%7BFONT%7D%60)%3B%0A%20%20overlay.id%20%3D%20'__claude_md_panel'%3B%0A%0A%20%20const%20panel%20%3D%20el('div'%2C%20'width%3Amin(720px%2C92vw)%3Bmax-height%3A82vh%3Bdisplay%3Aflex%3Bflex-direction%3Acolumn%3Bgap%3A12px%3B'%0A%20%20%20%20%2B%20'padding%3A20px%3Bborder-radius%3A16px%3Bbackground%3A%230f0f0f%3Bborder%3A1px%20solid%20%232a2a2a%3Bbox-shadow%3A0%2024px%2064px%20rgba(0%2C0%2C0%2C.6)')%3B%0A%0A%20%20const%20heading%20%3D%20el('div'%2C%20'font-size%3A14px%3Bfont-weight%3A600%3Bcolor%3A%2334d399'%2C%20'Conversation%20ready')%3B%0A%20%20const%20note%20%3D%20el('div'%2C%20'font-size%3A12px%3Bcolor%3A%23737373'%2C%20%60%24%7Bsummary%7D%20%E2%80%94%20the%20browser%20blocked%20the%20automatic%20copy%2C%20so%20use%20a%20button%20below.%60)%3B%0A%0A%20%20const%20area%20%3D%20el('textarea'%2C%20'flex%3A1%3Bmin-height%3A220px%3Bwidth%3A100%25%3Bpadding%3A10px%3Bborder-radius%3A10px%3Bresize%3Avertical%3B'%0A%20%20%20%20%2B%20'background%3A%23000%3Bcolor%3A%23d4d4d4%3Bborder%3A1px%20solid%20%232a2a2a%3Bfont%3A12px%2F1.5%20ui-monospace%2CSFMono-Regular%2CMenlo%2Cmonospace')%3B%0A%20%20area.value%20%3D%20markdown%3B%0A%0A%20%20const%20row%20%3D%20el('div'%2C%20'display%3Aflex%3Bgap%3A8px%3Bjustify-content%3Aflex-end')%3B%0A%20%20const%20button%20%3D%20(label%2C%20primary)%20%3D%3E%20el('button'%2C%20'padding%3A8px%2014px%3Bborder%3A0%3Bborder-radius%3A9px%3Bcursor%3Apointer%3B'%0A%20%20%20%20%2B%20%60font%3A600%2012.5px%20%24%7BFONT%7D%3B%60%0A%20%20%20%20%2B%20(primary%20%3F%20'background%3Alinear-gradient(135deg%2C%23059669%2C%23047857)%3Bcolor%3A%23fff'%0A%20%20%20%20%20%20%3A%20'background%3A%231a1a1a%3Bcolor%3A%23d4d4d4%3Bbox-shadow%3Ainset%200%200%200%201px%20%232a2a2a')%2C%20label)%3B%0A%0A%20%20const%20copyBtn%20%3D%20button('Copy'%2C%20true)%3B%0A%20%20copyBtn.addEventListener('click'%2C%20async%20()%20%3D%3E%20%7B%0A%20%20%20%20area.select()%3B%0A%20%20%20%20let%20ok%20%3D%20false%3B%0A%20%20%20%20try%20%7B%0A%20%20%20%20%20%20await%20navigator.clipboard.writeText(markdown)%3B%0A%20%20%20%20%20%20ok%20%3D%20true%3B%0A%20%20%20%20%7D%20catch%20%7B%0A%20%20%20%20%20%20ok%20%3D%20document.execCommand('copy')%3B%0A%20%20%20%20%7D%0A%20%20%20%20copyBtn.textContent%20%3D%20ok%20%3F%20'Copied'%20%3A%20'Press%20%E2%8C%98%2FCtrl%2BC'%3B%0A%20%20%7D)%3B%0A%0A%20%20const%20saveBtn%20%3D%20button('Download%20.md')%3B%0A%20%20saveBtn.addEventListener('click'%2C%20()%20%3D%3E%20%7B%0A%20%20%20%20const%20link%20%3D%20el('a')%3B%0A%20%20%20%20link.href%20%3D%20URL.createObjectURL(new%20Blob(%5Bmarkdown%5D%2C%20%7B%20type%3A%20'text%2Fmarkdown'%20%7D))%3B%0A%20%20%20%20link.download%20%3D%20filename%3B%0A%20%20%20%20document.body.appendChild(link)%3B%0A%20%20%20%20link.click()%3B%0A%20%20%20%20link.remove()%3B%0A%20%20%7D)%3B%0A%0A%20%20const%20closeBtn%20%3D%20button('Close')%3B%0A%20%20closeBtn.addEventListener('click'%2C%20()%20%3D%3E%20overlay.remove())%3B%0A%0A%20%20row.append(copyBtn%2C%20saveBtn%2C%20closeBtn)%3B%0A%20%20panel.append(heading%2C%20note%2C%20area%2C%20row)%3B%0A%20%20overlay.append(panel)%3B%0A%20%20overlay.addEventListener('click'%2C%20(e)%20%3D%3E%20%7B%20if%20(e.target%20%3D%3D%3D%20overlay)%20overlay.remove()%3B%20%7D)%3B%0A%20%20document.body.appendChild(overlay)%3B%0A%20%20area.focus()%3B%0A%20%20area.select()%3B%0A%7D%0A%0Aconst%20target%20%3D%20parseTarget(location.href)%3B%0A%0Aif%20(!target)%20%7B%0A%20%20dismiss(showToast(false%2C%20'Nothing%20to%20copy'%2C%20'Open%20a%20claude.ai%20chat%20or%20a%20Claude%20Code%20session'))%3B%0A%7D%20else%20%7B%0A%20%20const%20progress%20%3D%20showToast(true%2C%20'Exporting%E2%80%A6'%2C%20'Fetching%20the%20full%20conversation')%3B%0A%20%20const%20setStatus%20%3D%20(status)%20%3D%3E%20%7B%20progress.lastChild.lastChild.textContent%20%3D%20String(status%20%7C%7C%20'')%3B%20%7D%3B%0A%0A%20%20const%20build%20%3D%20(async%20()%20%3D%3E%20%7B%0A%20%20%20%20const%20data%20%3D%20await%20fetchTarget(target%2C%20setStatus)%3B%0A%20%20%20%20const%20options%20%3D%20%7B%20sourceUrl%3A%20target.url%20%7D%3B%0A%20%20%20%20return%20data.kind%20%3D%3D%3D%20'chat'%0A%20%20%20%20%20%20%3F%20%7B%20markdown%3A%20conversationToMarkdown(data.conversation%2C%20options)%2C%20name%3A%20data.name%20%7D%0A%20%20%20%20%20%20%3A%20%7B%20markdown%3A%20sessionToMarkdown(data.session%2C%20data.events%2C%20options)%2C%20name%3A%20data.name%20%7D%3B%0A%20%20%7D)()%3B%0A%0A%20%20%2F%2F%20Started%20synchronously%20so%20the%20click's%20user%20activation%20still%20covers%20the%20write%3B%0A%20%20%2F%2F%20Chrome%20and%20Safari%20accept%20a%20pending%20promise%20inside%20a%20ClipboardItem.%0A%20%20let%20eagerCopy%20%3D%20null%3B%0A%20%20try%20%7B%0A%20%20%20%20eagerCopy%20%3D%20navigator.clipboard.write(%5B%0A%20%20%20%20%20%20new%20ClipboardItem(%7B%20'text%2Fplain'%3A%20build.then((r)%20%3D%3E%20new%20Blob(%5Br.markdown%5D%2C%20%7B%20type%3A%20'text%2Fplain'%20%7D))%20%7D)%2C%0A%20%20%20%20%5D)%3B%0A%20%20%7D%20catch%20%7B%0A%20%20%20%20eagerCopy%20%3D%20null%3B%0A%20%20%7D%0A%0A%20%20try%20%7B%0A%20%20%20%20const%20%7B%20markdown%2C%20name%20%7D%20%3D%20await%20build%3B%0A%20%20%20%20const%20turns%20%3D%20(markdown.match(%2F%5E%23%23%20(%F0%9F%91%A4%20User%7C%F0%9F%A4%96%20Claude)%24%2Fgm)%20%7C%7C%20%5B%5D).length%3B%0A%20%20%20%20const%20summary%20%3D%20%60%24%7Bturns%7D%20turns%2C%20%24%7Bmarkdown.length.toLocaleString()%7D%20characters%60%3B%0A%0A%20%20%20%20let%20copied%20%3D%20false%3B%0A%20%20%20%20if%20(eagerCopy)%20copied%20%3D%20await%20eagerCopy.then(()%20%3D%3E%20true%2C%20()%20%3D%3E%20false)%3B%0A%20%20%20%20if%20(!copied)%20copied%20%3D%20await%20navigator.clipboard.writeText(markdown).then(()%20%3D%3E%20true%2C%20()%20%3D%3E%20false)%3B%0A%0A%20%20%20%20progress.remove()%3B%0A%20%20%20%20if%20(copied)%20%7B%0A%20%20%20%20%20%20dismiss(showToast(true%2C%20'Conversation%20copied!'%2C%20summary))%3B%0A%20%20%20%20%7D%20else%20%7B%0A%20%20%20%20%20%20showPanel(markdown%2C%20%60%24%7Bslugify(name)%7D.md%60%2C%20summary)%3B%0A%20%20%20%20%7D%0A%20%20%7D%20catch%20(error)%20%7B%0A%20%20%20%20eagerCopy%3F.catch(()%20%3D%3E%20%7B%7D)%3B%0A%20%20%20%20progress.remove()%3B%0A%20%20%20%20dismiss(showToast(false%2C%20'Export%20failed'%2C%20error%3F.message%20%7C%7C%20String(error))%2C%206000)%3B%0A%20%20%7D%0A%7D%0A%0A%7D)())" onclick="event.preventDefault();alert('Drag this button to your bookmarks bar, then click it on a Claude conversation.')" title="Drag me to your bookmarks bar!">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
     Copy Claude MD
   </a>
@@ -298,15 +303,32 @@
   <div class="how-to">
     <h2>Setup</h2>
     <ol class="steps">
-      <li>Show your bookmarks bar <kbd>Ctrl+Shift+B</kbd> / <kbd>Cmd+Shift+B</kbd></li>
-      <li><strong>Drag the green button</strong> above onto the bookmarks bar</li>
-      <li>Open a Claude markdown artifact <em>or</em> any conversation</li>
-      <li>Click the bookmarklet &mdash; markdown is copied to your clipboard</li>
+      <li><span class="step-body">Show your bookmarks bar <kbd>Ctrl+Shift+B</kbd> / <kbd>Cmd+Shift+B</kbd></span></li>
+      <li><span class="step-body"><strong>Drag the green button</strong> above onto the bookmarks bar</span></li>
+      <li><span class="step-body">Open any <strong>claude.ai</strong> conversation or <strong>Claude Code</strong> session</span></li>
+      <li><span class="step-body">Click the bookmarklet &mdash; the whole thing lands on your clipboard</span></li>
     </ol>
   </div>
 
   <div class="note">
-    <strong>Why?</strong> Claude's built-in "Download markdown" strips link references from citations, and there's no one-click way to export a full conversation. This bookmarklet walks the rendered DOM and converts it back to proper markdown &mdash; either the open artifact, or every <strong>User</strong> / <strong>Claude</strong> turn in the conversation, with all <strong>[label](url)</strong> links intact.
+    <strong>Why?</strong> The transcript on screen is virtualised &mdash; the page only keeps the handful of
+    turns you can actually see, so anything that scrapes the DOM copies a fraction of the conversation.
+    This reads the conversation from Claude's own API instead, so you get <strong>every</strong> turn:
+    thinking, tool calls, artifacts and files, plus the <strong>[label](url)</strong> citation links that
+    the built-in "Download markdown" throws away.
+  </div>
+
+  <div class="how-to">
+    <h2>Or use the Chrome extension</h2>
+    <ol class="steps">
+      <li><span class="step-body">Clone this repo, then open <kbd>chrome://extensions</kbd></span></li>
+      <li><span class="step-body">Turn on <strong>Developer mode</strong>, click <strong>Load unpacked</strong>, pick the <code>extension/</code> folder</span></li>
+      <li><span class="step-body">On any conversation, click the toolbar icon (or press <kbd>Cmd/Ctrl+Shift+E</kbd>)</span></li>
+    </ol>
+    <div class="note">
+      The extension does the same export, and adds a <strong>Download .md</strong> button plus toggles for
+      thinking blocks, tool calls, tool results and full untruncated output.
+    </div>
   </div>
 
   <div class="footer">
@@ -327,308 +349,7 @@
   </div>
 </div>
 
-<script>
-// -- Bookmarklet source (readable) --
-// This gets minified and set as the href
-const bookmarkletSource = function() {
-  /* ---- helpers ---- */
-  function escMd(s) {
-    return s.replace(/([\\`*_{}[\]()#+\-.!|~>])/g, '\\$1');
-  }
 
-  function trimLines(s) {
-    return s.replace(/\n{3,}/g, '\n\n').trim();
-  }
-
-  /* ---- DOM -> Markdown walker ---- */
-  function toMd(node, ctx) {
-    ctx = ctx || {};
-    if (node.nodeType === 3) {
-      var t = node.textContent;
-      if (ctx.pre) return t;
-      // Skip pure-whitespace text nodes (typically just indentation between
-      // block elements). Non-empty inline text keeps its surrounding space.
-      if (/^\s+$/.test(t)) return '';
-      // collapse whitespace but preserve single spaces
-      t = t.replace(/\s+/g, ' ');
-      return t;
-    }
-    if (node.nodeType !== 1) return '';
-
-    var tag = node.tagName.toLowerCase();
-    var kids = '';
-
-    // Skip SVG icons inside citation pills
-    if (tag === 'svg') return '';
-
-    // Process children
-    var childNodes = node.childNodes;
-    for (var i = 0; i < childNodes.length; i++) {
-      kids += toMd(childNodes[i], ctx);
-    }
-
-    switch(tag) {
-      case 'h1': return '\n\n# ' + kids.trim() + '\n\n';
-      case 'h2': return '\n\n## ' + kids.trim() + '\n\n';
-      case 'h3': return '\n\n### ' + kids.trim() + '\n\n';
-      case 'h4': return '\n\n#### ' + kids.trim() + '\n\n';
-      case 'h5': return '\n\n##### ' + kids.trim() + '\n\n';
-      case 'h6': return '\n\n###### ' + kids.trim() + '\n\n';
-
-      case 'strong':
-      case 'b':
-        return '**' + kids.trim() + '**';
-
-      case 'em':
-      case 'i':
-        return '*' + kids.trim() + '*';
-
-      case 'a':
-        var href = node.getAttribute('href');
-        if (!href) return kids;
-        // Get the visible label text (innermost text content)
-        var label = node.textContent.replace(/\s+/g, ' ').trim();
-        if (!label) return '';
-        return '[' + label + '](' + href + ')';
-
-      case 'code':
-        if (ctx.pre) return kids;
-        return '`' + kids + '`';
-
-      case 'pre':
-        var codeEl = node.querySelector('code');
-        var lang = '';
-        if (codeEl) {
-          var cls = codeEl.className || '';
-          var m = cls.match(/language-(\S+)/);
-          if (m) lang = m[1];
-        }
-        var codeText = (codeEl || node).textContent;
-        return '\n\n```' + lang + '\n' + codeText + '\n```\n\n';
-
-      case 'br':
-        return '\n';
-
-      case 'hr':
-        return '\n\n---\n\n';
-
-      case 'p':
-        return '\n\n' + kids.trim() + '\n\n';
-
-      case 'blockquote':
-        var lines = kids.trim().split('\n');
-        return '\n\n' + lines.map(function(l) { return '> ' + l; }).join('\n') + '\n\n';
-
-      case 'ul':
-        return '\n\n' + kids + '\n';
-
-      case 'ol':
-        return '\n\n' + kids + '\n';
-
-      case 'li':
-        var parent = node.parentElement;
-        var prefix = '- ';
-        if (parent && parent.tagName.toLowerCase() === 'ol') {
-          var idx = Array.prototype.indexOf.call(parent.children, node) + 1;
-          prefix = idx + '. ';
-        }
-        return prefix + kids.trim() + '\n';
-
-      case 'table':
-        return '\n\n' + convertTable(node) + '\n\n';
-
-      case 'thead':
-      case 'tbody':
-      case 'tr':
-      case 'th':
-      case 'td':
-        // handled by convertTable
-        return kids;
-
-      case 'img':
-        var alt = node.getAttribute('alt') || '';
-        var src = node.getAttribute('src') || '';
-        return '![' + alt + '](' + src + ')';
-
-      // For citation pill spans, we just pass through to children
-      // so the <a> inside gets processed
-      case 'span':
-      case 'div':
-        return kids;
-
-      default:
-        return kids;
-    }
-  }
-
-  function convertTable(tableEl) {
-    var rows = tableEl.querySelectorAll('tr');
-    if (!rows.length) return '';
-    var result = [];
-    var isFirst = true;
-    for (var r = 0; r < rows.length; r++) {
-      var cells = rows[r].querySelectorAll('th, td');
-      var row = [];
-      for (var c = 0; c < cells.length; c++) {
-        var cellMd = '';
-        var childNodes = cells[c].childNodes;
-        for (var i = 0; i < childNodes.length; i++) {
-          cellMd += toMd(childNodes[i], {});
-        }
-        row.push(cellMd.replace(/\n/g, ' ').trim());
-      }
-      result.push('| ' + row.join(' | ') + ' |');
-      if (isFirst) {
-        result.push('| ' + row.map(function() { return '---'; }).join(' | ') + ' |');
-        isFirst = false;
-      }
-    }
-    return result.join('\n');
-  }
-
-  /* ---- Conversation extractors ---- */
-  function extractUserMessage(el) {
-    // User messages have <p class="whitespace-pre-wrap"> with whitespace preserved.
-    // Use textContent on each <p> and join with blank lines.
-    var ps = el.querySelectorAll('p');
-    if (!ps.length) return el.textContent.trim();
-    var lines = [];
-    for (var i = 0; i < ps.length; i++) {
-      var t = ps[i].textContent;
-      if (t) lines.push(t);
-    }
-    return lines.join('\n\n').trim();
-  }
-
-  function extractClaudeMessage(el) {
-    // Run the full markdown walker on the rendered response.
-    // Prefer .standard-markdown which contains just the body (skips the
-    // collapsible "thinking summary" header).
-    var content = el.querySelector('.standard-markdown') || el;
-    return trimLines(toMd(content));
-  }
-
-  function extractConversation() {
-    var turns = document.querySelectorAll(
-      '[data-testid="user-message"], .font-claude-response'
-    );
-    if (!turns.length) return null;
-
-    var parts = [];
-    var titleEl = document.querySelector('[data-testid="chat-title-button"] .truncate');
-    if (titleEl && titleEl.textContent.trim()) {
-      parts.push('# ' + titleEl.textContent.trim());
-    }
-
-    for (var i = 0; i < turns.length; i++) {
-      var turn = turns[i];
-      if (turn.getAttribute('data-testid') === 'user-message') {
-        var userText = extractUserMessage(turn);
-        if (userText) parts.push('## User\n\n' + userText);
-      } else {
-        var claudeText = extractClaudeMessage(turn);
-        if (claudeText) parts.push('## Claude\n\n' + claudeText);
-      }
-    }
-    return parts.join('\n\n');
-  }
-
-  /* ---- Decide what to copy ---- */
-  // 1. If a markdown artifact panel is open, copy that (original behavior).
-  // 2. Otherwise, if conversation messages exist, copy the whole conversation.
-  // 3. Otherwise, error.
-  var artifactRoot = document.getElementById('markdown-artifact');
-  var md, successTitle, successSubtitle;
-
-  if (artifactRoot) {
-    var artifact = artifactRoot.querySelector('.standard-markdown') || artifactRoot;
-    md = trimLines(toMd(artifact));
-    successTitle = 'Markdown copied!';
-    successSubtitle = md.length.toLocaleString() + ' characters with all links';
-  } else {
-    md = extractConversation();
-    if (md) {
-      md = trimLines(md);
-      var userCount = document.querySelectorAll('[data-testid="user-message"]').length;
-      var claudeCount = document.querySelectorAll('.font-claude-response').length;
-      successTitle = 'Conversation copied!';
-      successSubtitle = userCount + ' user / ' + claudeCount + ' Claude turns, '
-        + md.length.toLocaleString() + ' chars';
-    }
-  }
-
-  if (!md) {
-    showNotification(false, 'Nothing to copy', 'Open a Claude artifact or conversation first');
-    return;
-  }
-
-  /* ---- Copy to clipboard ---- */
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(md).then(function() {
-      showNotification(true, successTitle, successSubtitle);
-    }).catch(function() {
-      fallbackCopy(md);
-    });
-  } else {
-    fallbackCopy(md);
-  }
-
-  function fallbackCopy(text) {
-    var ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.left = '-9999px';
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      document.execCommand('copy');
-      showNotification(true, successTitle, successSubtitle);
-    } catch(e) {
-      showNotification(false, 'Copy failed', 'Try again or check permissions');
-    }
-    document.body.removeChild(ta);
-  }
-
-  function showNotification(success, title, subtitle) {
-    // Remove any existing toast
-    var old = document.getElementById('__claude_md_toast');
-    if (old) old.remove();
-
-    var toast = document.createElement('div');
-    toast.id = '__claude_md_toast';
-    toast.style.cssText = 'position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(calc(100% + 2rem));z-index:99999;display:flex;align-items:center;gap:0.6rem;padding:0.85rem 1.25rem;border-radius:12px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;transition:transform .4s cubic-bezier(.16,1,.3,1),opacity .4s;opacity:0;pointer-events:none;';
-    toast.style.background = '#171717';
-    toast.style.border = success ? '1px solid rgba(52,211,153,0.3)' : '1px solid rgba(248,113,113,0.3)';
-    toast.style.boxShadow = '0 8px 32px rgba(0,0,0,0.5)';
-
-    var color = success ? 'linear-gradient(135deg,#34d399,#059669)' : 'linear-gradient(135deg,#f87171,#dc2626)';
-    var icon = success
-      ? '<polyline points="20 6 9 17 4 12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
-      : '<line x1="18" y1="6" x2="6" y2="18" stroke="#fff" stroke-width="3" stroke-linecap="round"/><line x1="6" y1="6" x2="18" y2="18" stroke="#fff" stroke-width="3" stroke-linecap="round"/>';
-
-    toast.innerHTML = '<div style="width:22px;height:22px;border-radius:50%;background:' + color + ';display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="13" height="13" viewBox="0 0 24 24">' + icon + '</svg></div><div><div style="font-size:0.875rem;font-weight:500;color:#e5e5e5">' + title + '</div><div style="font-size:0.75rem;color:#737373;margin-top:1px">' + subtitle + '</div></div>';
-
-    document.body.appendChild(toast);
-    requestAnimationFrame(function() {
-      requestAnimationFrame(function() {
-        toast.style.transform = 'translateX(-50%) translateY(0)';
-        toast.style.opacity = '1';
-      });
-    });
-    setTimeout(function() {
-      toast.style.transform = 'translateX(-50%) translateY(calc(100% + 2rem))';
-      toast.style.opacity = '0';
-      setTimeout(function() { toast.remove(); }, 500);
-    }, 3000);
-  }
-};
-
-// Minify and encode the bookmarklet
-const bookmarkletCode = 'javascript:void(' + encodeURIComponent('(' + bookmarkletSource.toString() + ')()') + ')';
-
-// Set it on the link
-document.querySelector('.bookmarklet-link').href = bookmarkletCode;
-</script>
 
 </body>
 </html>
